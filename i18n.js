@@ -2,7 +2,7 @@
    - 画面の文字は T("日本語の文")。下の辞書 I18N に [英語, 韓国語] を書く。辞書にない文は日本語のまま出る。
    - {n} などは T("壁{n}枚",{n:10}) のように置きかえる。
    - 名前のあとの「さん」は SAN(名前)(英語はなし、韓国語は「님」)。
-   - Firebase に入っているログの文(昔からの日本語)は、見るときに LT() で各自の言語にする。
+   - Firebase に入っているログの文(昔からの日本語)は、見るときに main.js の lgc() で各自の言語にする。
      ログの形は変えていないので、古い版の人と同じ部屋で遊んでも大丈夫。
    - index.html の文字は、起動したときに applyStatic() で置きかえる。
    - 選んだ言語は localStorage の muddys-lang(全ゲーム共通)。URL の ?lang=en などが優先。 */
@@ -30,10 +30,10 @@ export const SAN = n => n + (LANG === "ja" ? "さん" : LANG === "ko" ? "님" : 
 /* サイトへのリンク(英語・韓国語は /en/ /ko/ のページ) */
 export const sitePath = p => (LANG !== "ja" ? "/" + LANG + p : p);
 
-/* タイトル画面の「日本語 / English / 한국어」。押したら、なまえを覚えてから読みこみ直す */
+/* 最初の画面の右上、言語のふせん「日本語 / English / 한국어」(style.css の .langs)。押したら、なまえを覚えてから読みこみ直す */
 export function langSwitch(box, saveName) {
   const d = document.createElement("div");
-  d.className = "row lang";
+  d.className = "langs";
   d.innerHTML = LANGS.map(l => `<button data-lang="${l}" class="${l === LANG ? "on" : ""}">${LANG_NAMES[l]}</button>`).join("");
   d.onclick = e => {
     const l = e.target.dataset?.lang; if (!l || l === LANG) return;
@@ -51,31 +51,68 @@ export function applyStatic(root) {
   nodes.forEach(n => { const k = n.nodeValue.trim(); if (k && I18N[k]) n.nodeValue = n.nodeValue.replace(k, T(k)); });
   root.querySelectorAll("[placeholder]").forEach(e => { const k = e.getAttribute("placeholder"); if (I18N[k]) e.setAttribute("placeholder", T(k)); });
   root.querySelectorAll("a[href^='/']").forEach(a => { const h = a.getAttribute("href"); if (h === "/" || h.endsWith(".html")) a.setAttribute("href", sitePath(h)); });
-  // 「だめ!!」「いいね!」のスタンプ(写真に日本語の手書き)の下に、訳した文字を出す(style.css の .cap)
-  [["stamp", "だめ!!"], ["stamp2", "いいね!"]].forEach(([id, k]) => {
-    const img = document.getElementById(id); if (!img) return;
-    const c = document.createElement("div"); c.className = "cap " + id; c.textContent = T(k); img.after(c);
-  });
-}
-
-/* Firebase のログの1行を、いまの言語にする */
-export function LT(x) {
-  if (LANG === "ja" || typeof x !== "string") return x;
-  let m;
-  if ((m = x.match(/^💥 (.*)さんのボーナスウォール命中 \+2$/))) return "💥 " + T("{n}のボーナスウォール命中 +2", { n: SAN(m[1]) });
-  if ((m = x.match(/^(.*):START\(出題者\)$/))) return m[1] + ":START(" + T("出題者") + ")";
-  if ((m = x.match(/^— 第(\d+)周 —$/))) return "— " + T("第{n}周", { n: m[1] }) + " —";
-  if ((m = x.match(/^🏁 出題者 (.*) の勝ち\(誰もゴールできず\)$/))) return "🏁 " + T("出題者 {n} の勝ち(誰もゴールできず)", { n: m[1] });
-  if (x.startsWith("🏁 ")) return x.replace(/(\d+)位 /g, (s, n) => T("{n}位 ", { n }));
-  if ((m = x.match(/^(.*)さんゴール！！$/))) return T("{n}ゴール！！", { n: SAN(m[1]) });
-  return x;
 }
 
 const I18N = {
+  // --- ノート風の画面(v=28) ---
+  "見えない壁の迷路で、頭脳戦!": ["A battle of wits in a maze of hidden walls!", "보이지 않는 벽의 미로에서 두뇌 싸움!"],
+  "ルームID": ["Room ID", "방 ID"],
+  "4けたの数字": ["4 digits", "4자리 숫자"],
+  "ひとりで練習": ["Practice alone", "혼자 연습하기"],
+  // 英語の「枚」はなし(見えない字を1つ入れてある)
+  "枚": ["​", "개"],
+  "強さ": ["Level", "난이도"],
+  "ルーム": ["Room", "방"],
+  "ゲームをやめる": ["Quit game", "게임 그만하기"],
+  "自分の迷路をつくる": ["Build your maze", "나의 미로 만들기"],
+  "チームで迷路をつくる": ["Build your team's maze", "팀으로 미로 만들기"],
+  "壁づくり中": ["Building mazes", "미로 만드는 중"],
+  "準備完了!": ["Ready!", "준비 완료!"],
+  "S・G・壁{n}枚を決めてね": ["Place S, G and {n} walls", "S·G·벽 {n}개를 정해 주세요"],
+  "ゴールまで行けるか、自動でたしかめます": ["We'll check that the goal can be reached", "골까지 갈 수 있는지 자동으로 확인해요"],
+  "スタート(S)にするマスをタップ": ["Tap a square for the start (S)", "스타트(S)로 할 칸을 탭하세요"],
+  "ゴール(G)にするマスをタップ": ["Tap a square for the goal (G)", "골(G)로 할 칸을 탭하세요"],
+  "あと{n}枚。マスとマスのあいだをタップして壁を置く": ["{n} left. Tap between squares to place a wall", "{n}개 남음. 칸과 칸 사이를 탭해서 벽을 놓으세요"],
+  "S と G も決めてね": ["Place S and G too", "S와 G도 정해 주세요"],
+  "相手の迷路": ["Opponent's maze", "상대의 미로"],
+  "自分の迷路": ["Your maze", "나의 미로"],
+  "{n}の迷路": ["{n}'s maze", "{n}의 미로"],
+  "あなたの番": ["Your turn", "내 차례"],
+  "{n}の番": ["{n}'s turn", "{n} 차례"],
+  "{n}のラストターン": ["{n}'s last turn", "{n}의 라스트 턴"],
+  "待機中": ["Waiting", "대기 중"],
+  "相手は待機中": ["Opponent is waiting", "상대는 대기 중"],
+  "となりのマスをタップ": ["tap a square next to you", "옆 칸을 탭하세요"],
+  "進めた": ["Moved", "이동"],
+  "壁!": ["Wall!", "벽!"],
+  "はじめ: {a} 先攻・{b} 後攻": ["Start: {a} first, {b} second", "시작: {a} 선공·{b} 후공"],
+  "はじめ: {a} 先攻": ["Start: {a} first", "시작: {a} 선공"],
+  "はじめ: 出題者 {n}": ["Start: maze maker {n}", "시작: 출제자 {n}"],
+  "{n} ゴール!": ["{n} reached the goal!", "{n} 골인!"],
+  "{n} の勝ち!": ["{n} wins!", "{n} 승리!"],
+  "引き分け!": ["Draw!", "무승부!"],
+  "サドンデス!!!": ["SUDDEN DEATH!!!", "서든데스!!!"],
+  "壁の公開": ["Walls revealed", "벽 공개"],
+  "{n}周目": ["Round {n}", "{n}바퀴째"],
+  "当たり:": ["Hit:", "적중:"],
+  "{n} のボーナスウォール命中 🪙+2": ["{n}'s Bonus Wall hit 🪙+2", "{n}의 보너스 월 명중 🪙+2"],
+  "マルチ・出題者 {n}": ["Multi, maze maker {n}", "멀티·출제자 {n}"],
+  "タップで次へ": ["Tap to continue", "탭하면 다음으로"],
+  "ゴール!!": ["GOAL!!", "골인!!"],
+  "{n}<small>の</small><br>ターン!!": ["{n}<small>'s</small><br>TURN!!", "{n}<small>의</small><br>턴!!"],
+  "{n}<small>の</small><br>ラストターン!!": ["{n}<small>'s</small><br>LAST TURN!!", "{n}<small>의</small><br>라스트 턴!!"],
+  "あなたは<em>先攻</em>です!": ["You go <em>first</em>!", "당신은 <em>선공</em>!"],
+  "あなたは<em>後攻</em>です!": ["You go <em>second</em>!", "당신은 <em>후공</em>!"],
+  "あなたのチームは<em>先攻</em>です!": ["Your team goes <em>first</em>!", "당신 팀은 <em>선공</em>!"],
+  "あなたのチームは<em>後攻</em>です!": ["Your team goes <em>second</em>!", "당신 팀은 <em>후공</em>!"],
+  "あなたは<em>{n}番目</em>です!": ["You are <em>#{n}</em>!", "당신은 <em>{n}번째</em>!"],
+  "{n}、<br>ゴールできなかったら負け!": ["{n},<br>reach the goal or you lose!", "{n},<br>골인하지 못하면 패배!"],
+  "{n}<br>の勝ち!!": ["{n}<br>wins!!", "{n}<br>승리!!"],
+  "引き分け!!": ["DRAW!!", "무승부!!"],
+
   // --- index.html ---
   "なまえ": ["Name", "이름"],
   "ルームを作成": ["Create a room", "방 만들기"],
-  "ルームID(4桁)": ["Room ID (4 digits)", "방 ID (4자리)"],
   "入室": ["Join", "입장"],
   "よわい": ["Easy", "약함"],
   "ふつう": ["Normal", "보통"],
@@ -113,7 +150,6 @@ const I18N = {
   "フロア": ["Floors", "플로어"],
   "周の上限": ["Max rounds", "최대 바퀴"],
   "ゲームスタート": ["Start game", "게임 시작"],
-  "送信": ["Send", "보내기"],
   "壁": ["Wall", "벽"],
   "準備完了": ["Ready", "준비 완료"],
   "決定": ["OK", "결정"],
@@ -129,8 +165,6 @@ const I18N = {
   "ルームを出る": ["Leave room", "방 나가기"],
   "大会表": ["Standings", "대회 표"],
   "閉じる": ["Close", "닫기"],
-  "だめ!!": ["NOPE!!", "안 돼!!"],
-  "いいね!": ["NICE!", "좋아!"],
 
   // --- 共通のことば ---
   "観戦": ["Watching", "관전"],
@@ -185,12 +219,11 @@ const I18N = {
   "ボーナスウォール：": ["Bonus Wall: ", "보너스 월: "],
   "マルチは3人以上そろってから選べます": ["Multi can be chosen when 3 or more people are here", "멀티는 3명 이상 모여야 고를 수 있어요"],
   "人がそろったフロアがありません": ["No floor has enough players", "인원이 모인 플로어가 없어요"],
-  "同じ名前の人がいるので、コインバトルは始められません": ["Coin Battle can’t start because two people have the same name", "같은 이름인 사람이 있어서 코인 배틀을 시작할 수 없어요"],
+  "同じ名前の人がいるので、コインバトルは始められません": ["Coin Battle can't start because two people have the same name", "같은 이름인 사람이 있어서 코인 배틀을 시작할 수 없어요"],
   "コインが消えますが本当にやめますか？": ["Coins will be reset. Turn off Coin Battle?", "코인이 사라지는데 정말 그만둘까요?"],
   "参加者が4人以上必要です": ["4 or more players are needed", "참가자가 4명 이상 필요해요"],
 
   // --- 壁づくり ---
-  "S・G・壁{n}枚を決めてね(壁 {a}/{b})": ["Place S, G and {n} walls (walls {a}/{b})", "S·G·벽 {n}개를 정해 주세요 (벽 {a}/{b})"],
   "出題者が盤面を作っています…": ["The maze maker is building the maze…", "출제자가 미로를 만들고 있어요…"],
   "相手の準備を待っています…": ["Waiting for your opponent…", "상대의 준비를 기다리는 중…"],
   "対戦者が盤面を作っています…": ["The players are building their mazes…", "대전자가 미로를 만들고 있어요…"],
@@ -204,24 +237,24 @@ const I18N = {
   "{p}が壁を置いています(壁 {n}/{c})": ["{p} is placing a wall (walls {n}/{c})", "{p}이 벽을 놓고 있어요 (벽 {n}/{c})"],
   "壁が全部置かれました。「準備完了」を押してね": ["All walls are placed. Tap “Ready”", "벽을 다 놓았어요. 「준비 완료」를 눌러 주세요"],
   "先にマスや壁をタップしてね": ["Tap a square or wall first", "먼저 칸이나 벽을 탭해 주세요"],
-  "同じ場所は選べません": ["You can’t choose the same place", "같은 곳은 고를 수 없어요"],
-  "ゴールへの道がなくなるので、そこには置けません": ["You can’t place it there because it would block the way to the goal", "골로 가는 길이 없어져서 거기에는 놓을 수 없어요"],
+  "同じ場所は選べません": ["You can't choose the same place", "같은 곳은 고를 수 없어요"],
+  "ゴールへの道がなくなるので、そこには置けません": ["You can't place it there because it would block the way to the goal", "골로 가는 길이 없어져서 거기에는 놓을 수 없어요"],
   "S・G・壁の数を確認してね。SからGへ必ず行ける道が必要です": ["Check S, G and the number of walls. There must be a path from S to G", "S·G·벽 개수를 확인해 주세요. S에서 G로 반드시 갈 수 있는 길이 필요해요"],
   "(出題者)": [" (maze maker)", " (출제자)"],
   "{x}準備完了": ["{x} is ready", "{x} 준비 완료"],
   "{x}作成中": ["{x} is building", "{x} 만드는 중"],
-  "{x}の壁 {n}/{c}": ["{x}’s walls {n}/{c}", "{x}의 벽 {n}/{c}"],
+  "{x}の壁 {n}/{c}": ["{x}'s walls {n}/{c}", "{x}의 벽 {n}/{c}"],
   "(壁の位置はひみつ)": [" (wall positions are secret)", " (벽 위치는 비밀)"],
 
   // --- 賭け ---
   "🪙 あなたのコイン:{n}枚": ["🪙 Your coins: {n}", "🪙 내 코인: {n}개"],
-  "(0枚なので賭けられません)": [" (you have 0, so you can’t bet)", " (0개라서 걸 수 없어요)"],
+  "(0枚なので賭けられません)": [" (you have 0, so you can't bet)", " (0개라서 걸 수 없어요)"],
   "(1枚賭けます)": [" (bet 1 coin)", " (1개를 걸어요)"],
   "{n}票": ["{n} votes", "{n}표"],
   "賭けられるのは1フロアだけです。": ["You can bet on one floor only. ", "걸 수 있는 건 1플로어뿐이에요. "],
   "全員の壁ができるまで変えられます(誰に賭けたかは見えません)": ["You can change it until all mazes are built (nobody can see who you bet on)", "모두의 벽이 완성될 때까지 바꿀 수 있어요 (누구에게 걸었는지는 안 보여요)"],
   "ゲームが始まるまで変えられます(誰に賭けたかは見えません)": ["You can change it until the game starts (nobody can see who you bet on)", "게임이 시작될 때까지 바꿀 수 있어요 (누구에게 걸었는지는 안 보여요)"],
-  "{f}フロアに賭けています(賭けられるのは1フロアだけ)": ["You’ve bet on floor {f} (only one floor allowed)", "{f} 플로어에 걸었어요 (1플로어만 걸 수 있어요)"],
+  "{f}フロアに賭けています(賭けられるのは1フロアだけ)": ["You've bet on floor {f} (only one floor allowed)", "{f} 플로어에 걸었어요 (1플로어만 걸 수 있어요)"],
   "🎲 {a} {x}票 / {b} {y}票 / 引き分け {z}票": ["🎲 {a} {x} / {b} {y} / Draw {z}", "🎲 {a} {x}표 / {b} {y}표 / 무승부 {z}표"],
   " ・あなた:": [" · You: ", " · 나: "],
 
@@ -260,8 +293,8 @@ const I18N = {
   "準備完了!(あと{t}秒)": ["Ready! ({t} sec left)", "준비 완료! (남은 {t}초)"],
   "作成中…(あと{t}秒)": ["Building… ({t} sec left)", "만드는 중… (남은 {t}초)"],
   "{n}(観戦者)ボーナスウォール指定中…": ["{n} (spectator) is picking a Bonus Wall…", "{n} (관전자) 보너스 월 지정 중…"],
-  "{n}の盤面": ["{n}’s maze", "{n}의 미로"],
-  "{n}のボーナスウォール命中 +2": ["{n}’s Bonus Wall hit +2", "{n}의 보너스 월 명중 +2"],
+  "{n}の盤面": ["{n}'s maze", "{n}의 미로"],
+  "{n}のボーナスウォール命中 +2": ["{n}'s Bonus Wall hit +2", "{n}의 보너스 월 명중 +2"],
 
   // --- 対戦 ---
   "参加者が退出しました": ["A player left", "참가자가 나갔어요"],
@@ -269,25 +302,13 @@ const I18N = {
   "第{n}周": ["Round {n}", "제{n}바퀴"],
   "{n}位 ": ["#{n} ", "{n}위 "],
   "出題者 {n} の勝ち(誰もゴールできず)": ["Maze maker {n} wins (nobody reached the goal)", "출제자 {n} 승리 (아무도 골인 못 함)"],
-  "{n}ゴール！！": ["{n} reached the goal!!", "{n} 골인!!"],
   "出題者:{q}  第{r}/{l}周": ["Maze maker: {q}  Round {r}/{l}", "출제자: {q}  제{r}/{l}바퀴"],
-  "{n}のターン": ["{n}’s turn", "{n}의 턴"],
   "(残り{n}マス)": [" ({n} squares left)", " (남은 {n}칸)"],
-  "出題者 {q}<br>挑戦者 {c}": ["Maze maker {q}<br>Challengers {c}", "출제자 {q}<br>도전자 {c}"],
-  "出題者 {q}の勝ち！！": ["Maze maker {q} wins!!", "출제자 {q} 승리!!"],
   "誰もゴールできませんでした": ["Nobody reached the goal", "아무도 골인하지 못했어요"],
   "{n}の勝ち！！": ["{n} wins!!", "{n} 승리!!"],
   "同着！！": ["Tie!!", "동시 골인!!"],
-  "Crack a Grid(相手の盤面)": ["Crack a Grid (opponent’s maze)", "Crack a Grid (상대의 미로)"],
-  "Design a Grid(自分の盤面)": ["Design a Grid (your maze)", "Design a Grid (나의 미로)"],
   "管理者が「次へ」を押すのを待っています…": ["Waiting for the host to tap “Next”…", "방장이 「다음」을 누르기를 기다리는 중…"],
   "管理者がロビーに戻すのを待っています…": ["Waiting for the host to return to the lobby…", "방장이 로비로 돌아가기를 기다리는 중…"],
   "ほかのフロアが終わるのを待っています(下のボタンで観戦できます)": ["Waiting for the other floors to finish (watch them with the buttons below)", "다른 플로어가 끝나기를 기다리는 중 (아래 버튼으로 관전할 수 있어요)"],
-  "{a}先攻！<br>{b}後攻です！": ["{a} goes first!<br>{b} goes second!", "{a} 선공!<br>{b} 후공이에요!"],
-  "サドンデス！！！": ["SUDDEN DEATH!!!", "서든데스!!!"],
-  "{n}、ゴール出来なかったら負け！": ["{n}, if you don’t reach the goal, you lose!", "{n}, 골인하지 못하면 패배!"],
-  "引き分け！！": ["DRAW!!", "무승부!!"],
-  "{n}のラストターン！！": ["{n}’s LAST TURN!!", "{n}의 라스트 턴!!"],
-  "{n}のターン！！": ["{n}’s TURN!!", "{n}의 턴!!"]
 };
 export const _DICT = I18N;   // 確かめる道具(tools/check-i18n.mjs)用
