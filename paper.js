@@ -72,12 +72,36 @@ export function doodle() {
   return `<svg class="dood" viewBox="0 0 60 60" aria-hidden="true">${s}<circle cx="11" cy="47" r="3" fill="${GREEN}"/><path d="M46,9 l2,4 4,.5 -3,3 1,4 -4,-2 -4,2 1,-4 -3,-3 4,-.5z" fill="${ORANGE}"/><path d="M11,47 Q12,34 22,34 T24,12 T46,12" fill="none" stroke="${BLUE}" stroke-width="1.6" stroke-dasharray="1 4" stroke-linecap="round"/></svg>`;
 }
 
+/* 設定の、点線のわく */
+export function frame() {
+  setSeed(21); const g = "#7d879c", l = (...a) => pen(...a, g, 1.5, 1, 1);
+  return `<svg class="box" viewBox="0 0 324 300" preserveAspectRatio="none" aria-hidden="true"><g stroke-dasharray="5 5">${(l(2, 2, 322, 3) + l(322, 3, 321, 298) + l(321, 298, 2, 297) + l(2, 297, 2, 2)).replace(/\/>/g, ' vector-effect="non-scaling-stroke"/>')}</g></svg>`;
+}
+/* ペンで描いたチェック */
+export function check(on, dim) {
+  setSeed(17); const c = dim ? "#a3aab8" : INK, l = (...a) => pen(...a, c, 1.5, 1, .6);
+  return `<svg class="cb" viewBox="0 0 20 20" aria-hidden="true">${l(3, 4, 17, 3) + l(17, 3, 17, 17) + l(17, 17, 3, 17) + l(3, 17, 3, 4)}${on ? `<path d="M5,10 L9,15 L19,1" stroke="${dim ? c : BLUE}" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` : ""}</svg>`;
+}
+/* 線の見本(前半 c1・後半 c2) */
+export const sample = (c1, c2) => `<svg class="smp" viewBox="0 0 26 10" aria-hidden="true"><path d="M2,5 L13,5" stroke="${c1}" stroke-width="4" stroke-linecap="round"/><path d="M13,5 L24,5" stroke="${c2}" stroke-width="4" stroke-linecap="round"/></svg>`;
+/* えんぴつの時計: 円のたった時間を灰色でぬる。中にのこり秒数 */
+export function clock(left, total) {
+  setSeed(12); const f = Math.min(.999, Math.max(0, 1 - left / total)), t = -Math.PI / 2 + f * 2 * Math.PI;
+  return `<svg class="clk" viewBox="0 0 54 54" role="timer"><circle cx="27" cy="27" r="22" fill="#fff8"/><path d="M27,27 L27,5 A22,22 0 ${f > .5 ? 1 : 0} 1 ${(27 + 22 * Math.cos(t)).toFixed(1)},${(27 + 22 * Math.sin(t)).toFixed(1)} Z" fill="#9aa6bd" opacity=".35"/>${circ(27, 27, 23, 23, INK, 2)}<text class="cv" x="27" y="36" font-size="26" fill="${RED}">${left}</text></svg>`;
+}
+/* ゴールした人のシールを囲む、赤ペンの花丸(マルチの順番の列) */
+export function wreath() {
+  setSeed(31); let d = ""; for (let k = 0; k <= 120; k++) { const t = 1.3 + k / 120 * Math.PI * 2.3, r = 15.5 + Math.sin(t * 7) * 1.8 + j(.3); d += (k ? "L" : "M") + (Math.cos(t) * r).toFixed(1) + "," + (Math.sin(t) * r * .95).toFixed(1); }
+  return `<svg class="hm" viewBox="-20 -20 40 40" aria-hidden="true"><path d="${d}" stroke="${RED}" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+
 /* ---- 盤面 ----
    B = {S, G, w:[壁のキー]}、o の中身:
    seed 外わくの形(上=11・下=5) / act 外わくの色(番の人の色) / can 進めるマス + hl マーカーの色
    path・pcol 通った跡 / pos・col・ch コマ / paths・pieces マルチ用(何人分も)
    all 壁を全部見せる / hit ぶつかった壁 / pend 「決定」する前の壁かマス(えんぴつ) + pt その字(S・G)
    rev 壁の公開が始まってからのミリ秒 / goal ゴールしてからのミリ秒(花丸)
+   cols 壁のキー→置いた人の色(ダブルス。描き始めの半分は紺、残りはその色) / star えらんだボーナスウォール
    tap マスをタップ / edge 壁の場所をタップ */
 const W = 278, M = 22, C = (W - M - 6) / 6, N = 6;
 const X = c => M + c * C, Y = r => M + r * C, rc = s => s.split(",").map(Number), mid = s => { const [r, c] = rc(s); return [X(c) + C / 2, Y(r) + C / 2]; };
@@ -116,18 +140,30 @@ export function board(el, B, o) {
   if (B.G) s += sg(B.G, "G", ORANGE);
   // 壁: 紺の太いペン。ぶつかった壁は赤ペン
   const wall = (k, col, w, n, a, an) => { setSeed("w" + k); return pen(...wallXY(k), col, w, n, a, an); };
+  const half = (k, c2, an) => {
+    if (!c2) return wall(k, INK, 5, 2, 1.2, an);
+    setSeed("w" + k); const [x1, y1, x2, y2] = wallXY(k), mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+    return pen(x1, y1, mx, my, INK, 5, 2, 1, an) + pen(mx, my, x2, y2, c2, 5, 2, 1, an == null ? null : an + 130);
+  };
+  if (o.star) { const [x1, y1, x2, y2] = wallXY(o.star); s += `<rect x="${Math.min(x1, x2) - 7}" y="${Math.min(y1, y2) - 7}" width="${x2 - x1 + 14}" height="${y2 - y1 + 14}" rx="4" fill="#ffe36b" opacity=".85" transform="rotate(2 ${(x1 + x2) / 2} ${(y1 + y2) / 2})"/>`; }
   if (o.all) {
     const hid = (B.w || []).filter(k => !hit.includes(k)), gap = Math.min(260, 1900 / Math.max(1, hid.length));
-    hid.forEach((k, i) => { s += wall(k, INK, 5, 2, 1.2, o.rev === undefined ? null : 350 + i * gap - o.rev); });
+    hid.forEach((k, i) => { s += half(k, o.cols?.[k], o.rev === undefined ? null : 350 + i * gap - o.rev); });
   }
   for (const k of new Set(hit)) s += wall(k, RED, 5.5, 3, 1.4);
   // 「決定」する前(えんぴつ)
   if (o.pend) s += o.pend.includes(",") ? sg(o.pend, o.pt || "", GRAY) : wall(o.pend, GRAY, 4.5, 2, 1.2);
   // コマ
   if (o.pos) { setSeed("k" + sd); const [x, y] = mid(o.pos); s += pawn(o.col, o.ch, x, y, 1.15); }
-  const at = {};
-  for (const p of o.pieces || []) { if (!p.pos) continue; setSeed("k" + p.t + p.col); const [x, y] = mid(p.pos), n = at[p.pos] = (at[p.pos] || 0) + 1; s += pawn(p.col, p.t, x + ((n - 1) % 3 - 1) * 9, y + Math.floor((n - 1) / 3) * 9, .85); }
+  // マルチのコマ: 同じマスの人は少しずらす。番の人(cur)は少し大きく、いちばん上に
+  const pcs = (o.pieces || []).filter(p => p.pos), cnt = {}, at = {};
+  for (const p of pcs) cnt[p.pos] = (cnt[p.pos] || 0) + 1;
+  for (const p of pcs.sort((a, b) => !!a.cur - !!b.cur)) {
+    setSeed("k" + p.t + p.col); const [x, y] = mid(p.pos), n = cnt[p.pos], i = at[p.pos] = (at[p.pos] ?? -1) + 1, t = i / n * Math.PI * 2 - .6, d = n > 1 ? 8 : 0;
+    s += pawn(p.col, p.t, x + Math.cos(t) * d, y + Math.sin(t) * d, p.cur ? 1.1 : n > 1 ? .8 : .95);
+  }
   if (o.goal !== undefined && B.G) s += flower(B.G, o.goal);
+  if (o.star) { const [x1, y1] = wallXY(o.star); s += `<path transform="translate(${x1 + 12},${y1 + 6}) scale(1.1)" d="M0,-7 L2,-2 7,-2 3,1.5 4.5,7 0,3.8 -4.5,7 -3,1.5 -7,-2 -2,-2Z" fill="#ffc21a" stroke="${INK}" stroke-width="1"/>`; }
   // タップするところ(見えない四角)
   if (o.tap) for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) s += `<rect class="hit" data-c="${r},${c}" x="${X(c)}" y="${Y(r)}" width="${C}" height="${C}"/>`;
   if (o.edge) for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
@@ -155,7 +191,7 @@ export function slide(el, { delay = 0, hold = null, end = null, dx = 0, dy = 0, 
 /* ふせん・紙が右上へどく */
 export const leave = el => el.animate([{ opacity: 1 }, calm() ? { opacity: 0 } : { opacity: 0, transform: "translate(240px,-170px) rotate(7deg)" }], { duration: 320, easing: "cubic-bezier(.5,0,.9,.5)", fill: "forwards" });
 /* 紙がふわっとかぶさる */
-export const cover = (el, rot) => el.animate([{ opacity: 0, transform: `translateY(-24px) rotate(${rot}deg) scale(1.04)` }, { opacity: 1, transform: `rotate(${rot}deg)` }], { duration: 260, easing: "cubic-bezier(.2,.7,.3,1)", fill: "both" });
+export const cover = (el, rot, delay = 0) => el.animate([{ opacity: 0, transform: `translateY(-24px) rotate(${rot}deg) scale(1.04)` }, { opacity: 1, transform: `rotate(${rot}deg)` }], { duration: 260, delay, easing: "cubic-bezier(.2,.7,.3,1)", fill: "both" });
 /* 〇(緑のペン)と ✕(赤ペンで2本)。線がのびるように描く */
 export function mark(ok) {
   setSeed(23); const CX = 100, CY = 100;
