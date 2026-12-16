@@ -9,112 +9,103 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Muddy's Games">
-<!-- 手書きの字: ユセイマジック(日本語・英語)・Gamja Flower(韓国語)・Caveat(ロゴと座標) -->
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Gamja+Flower&family=Yusei+Magic&display=swap">
-<link rel="stylesheet" href="style.css?v=28"></head><body data-s="title">
-<header id="top"><h1>Labyrinth<i> .VS</i></h1><div id="tinfo"></div></header>
+<link rel="stylesheet" href="style.css?v=29"></head><body>
+<h1>Labyrinth .VS</h1>
 <div id="ftab" class="tabs" hidden></div>
 <section id="title">
- <p class="sub">見えない壁の迷路で、頭脳戦!</p>
- <div class="f"><label for="nm">なまえ</label><span class="uline"><input id="nm" maxlength="10" autocomplete="off"></span></div>
- <button id="mk" class="main">ルームを作成</button>
- <div class="f"><label for="rid">ルームID</label><span class="uline"><input id="rid" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="4けたの数字"></span><button id="jn">入室</button></div>
- <h2 class="dash">ひとりで練習</h2>
- <div class="cpu"><div id="lv" class="pick"><button value="1">よわい</button><button value="2">ふつう</button><button value="3">つよい</button></div>
-  <div class="num"><span>壁</span><button id="cwm" aria-label="−">−</button><b id="cw">10</b><button id="cwp" aria-label="＋">＋</button><span>枚</span></div></div>
- <button id="cp">コンピューター戦</button>
- <div class="memo about">
+ <input id="nm" maxlength="10" placeholder="なまえ">
+ <button id="mk">ルームを作成</button>
+ <div class="row"><input id="rid" maxlength="4" inputmode="numeric" placeholder="ルームID(4桁)"><button id="jn">入室</button></div>
+ <div class="row"><select id="lv"><option value="1">よわい</option><option value="2" selected>ふつう</option><option value="3">つよい</option></select><select id="cw"></select><button id="cp">コンピューター戦</button></div>
+ <div class="about">
   <h2>Labyrinth .VS とは</h2>
   <p>見えない壁をしかけた6×6の迷路で対戦する頭脳戦です。ぶつかった壁を覚えて、相手の迷路の作り方を読み、先にゴールしたほうの勝ち。2〜8人で遊べるほか、コンピューター戦でひとりでもルールを覚えられます。</p>
   <p><a href="/howto-labyrinth.html">📖 遊び方を見る →</a></p>
  </div>
- <p class="foot"><a href="/">Muddy's Games トップ</a>・<a href="/privacy.html">プライバシーポリシー</a></p>
+ <p style="font-size:13px"><a href="/">Muddy's Games トップ</a>・<a href="/privacy.html">プライバシーポリシー</a></p>
 </section>
 <section id="lobby" hidden>
- <div class="memo list" id="plist"></div>
- <div id="pst"></div>
+ <p>ルームID：<b id="lid"></b></p>
+ <ul id="plist"></ul><p id="pst"></p>
  <div class="row" id="sr"><button id="bp">対戦する</button><button id="bx" hidden>対戦をやめる</button></div>
  <div id="mul" hidden>
-  <div id="mls"></div>
   <div class="row"><button id="mq">出題者になる</button><button id="mj">参加する</button><button id="mx" hidden>やめる</button></div>
+  <p id="mls"></p>
  </div>
- <div id="dbl" hidden><div><button id="d_a" class="seat"></button><button id="d_a2" class="seat"></button></div><div><button id="d_b" class="seat"></button><button id="d_b2" class="seat"></button></div></div>
  <div id="flr" hidden></div>
- <div id="tlob" hidden><p id="tpl"></p><button id="tobs">観戦にする</button></div>
- <div id="adm" class="set" hidden><span class="lb">設定(管理者)</span>
-  <div class="r" id="md"><b>形式</b><div class="pick"><button id="m1">シングル</button><button id="m2">ダブルス</button><button id="m3">マルチ</button><button id="m4">フロア</button></div></div>
-  <div class="r"><b>大会</b><div class="pick" id="tt"><button value="">通常対戦</button><button value="tour">トーナメント</button><button value="off">公式戦</button><button value="ls">リーグ(シングル)</button><button value="ld">リーグ(ダブルス)</button></div></div>
-  <div class="r"><b id="wl">壁</b><div class="num"><button id="wnm" aria-label="−">−</button><b id="wn"></b><button id="wnp" aria-label="＋">＋</button><span>枚</span></div></div>
-  <div class="r" id="tw" hidden><b>周</b><div class="num"><button id="tlm" aria-label="−">−</button><b id="tl"></b><button id="tlp" aria-label="＋">＋</button><span>周まで</span></div></div>
-  <div class="r" id="tcfg" hidden><b>試合数</b><select id="tnn"></select></div>
-  <label class="ck" id="parw" hidden><input type="checkbox" id="par"><span>フロアで同時に進める</span></label>
-  <label class="ck"><input type="checkbox" id="sp"><span>観戦者に壁を見せる</span></label>
-  <label class="ck"><input type="checkbox" id="cb"><span>コインバトル</span></label>
-  <label class="ck"><input type="checkbox" id="bw"><span>ボーナスウォール(コインバトルのときだけ)</span></label>
+ <div id="dbl" hidden>
+  <div class="row"><button id="d_a">A1</button><span id="n_a"></span></div>
+  <div class="row"><button id="d_a2">A2</button><span id="n_a2"></span></div>
+  <div class="row"><button id="d_b">B1</button><span id="n_b"></span></div>
+  <div class="row"><button id="d_b2">B2</button><span id="n_b2"></span></div>
  </div>
- <button id="st">ゲームスタート</button><button id="tgo" hidden>大会を始める</button>
- <div id="asw" class="set" hidden><span class="lb">いまの設定</span><p id="aset"></p></div>
+ <div id="tlob" hidden>
+  <p id="tpl"></p>
+  <label id="parw" hidden><input type="checkbox" id="par"> フロアで同時に進める</label>
+  <div id="tcfg" class="row" hidden><span>試合数</span><select id="tnn"></select></div>
+  <div class="row"><button id="tobs">観戦にする</button><button id="tgo" hidden>大会を始める</button></div>
+ </div>
+ <div id="adm" hidden>大会 <select id="tt"><option value="">通常対戦</option><option value="tour">トーナメント</option><option value="ls">リーグ戦(シングル)</option><option value="ld">リーグ戦(ダブルス)</option><option value="off">公式戦</option></select><br>壁の枚数 <select id="wn"></select>
+  <label><input type="checkbox" id="sp"> 観戦者に壁を見せる</label>
+  <label><input type="checkbox" id="cb"> コインバトル</label>
+  <label><input type="checkbox" id="bw"> ボーナスウォール</label>
+  <div class="row" id="md"><button id="m1" class="on">シングル</button><button id="m2">ダブルス</button><button id="m3">マルチ</button><button id="m4">フロア</button></div>
+  <span id="tw" hidden>周の上限 <select id="tl"></select></span>
+  <button id="st">ゲームスタート</button></div>
+ <p id="aset"></p>
 </section>
 <section id="setup" hidden>
- <h2 id="sh"></h2>
- <div id="team" class="stat" hidden></div>
- <p id="sinfo" class="slip"></p>
- <div id="sed"><div class="tools"><div class="pick"><button id="tS">S</button><button id="tG">G</button><button id="tW">壁</button></div><div id="scnt" class="cnt"></div></div>
- <svg id="sb"></svg><button id="rd">準備完了</button><p id="shint"></p></div>
+ <p id="sinfo"></p>
+ <div id="sed"><div class="row"><button id="tS">S</button><button id="tG">G</button><button id="tW">壁</button></div>
+ <svg id="sb" viewBox="0 0 354 354"></svg><button id="rd">準備完了</button></div>
  <div id="ded" hidden>
-  <div class="tools"><div id="lgd"></div><div id="dcnt" class="cnt"></div></div>
-  <svg id="db"></svg>
-  <button id="dok">決定</button><button id="drd" class="main" hidden>準備完了</button><p id="dhint"></p>
+  <svg id="db" viewBox="0 0 354 354"></svg>
+  <div class="row"><button id="dok">決定</button><button id="drd" hidden>準備完了</button></div>
  </div>
  <div id="wt" hidden>
-  <p id="wsub"></p>
-  <div id="stat" class="stat"></div>
+  <div id="stat"></div>
   <div id="vw" hidden>
-   <div class="idx"><button id="v0"></button><button id="v1"></button><span id="vc"></span></div>
-   <div class="vbd"><svg id="vb"></svg><div id="sec" hidden><span>ひみつ</span> 🤫</div></div>
+   <div class="tabs"><button id="v0"></button><button id="v1"></button></div>
+   <svg id="vb" viewBox="0 0 354 354"></svg>
+   <p id="vc"></p>
   </div>
-  <div id="bet" hidden><h2 class="dash">🪙 どちらに賭ける?</h2><div id="bo" class="pick"></div><p id="bvt"></p><p id="bhint"></p></div>
-  <div id="rk" class="memo list" hidden></div>
+  <div id="bet" hidden><h3>どちらに賭けますか?</h3><p id="mc" class="bs"></p><div id="bo"></div><p class="bs" id="bhint"></p></div>
+  <div id="rkw" hidden><h3>🪙 コインランキング</h3><table id="rk"></table></div>
  </div>
 </section>
 <section id="bonus" hidden>
  <div id="bsel" hidden>
-  <div class="bhd"><div id="bclk"></div><p><b>ボーナスウォールを選ぼう</b><br><span id="bmsg"></span></p></div>
-  <div id="bt1" class="bttl"></div><svg id="bb1"></svg>
-  <div id="bt2" class="bttl"></div><svg id="bb2"></svg>
+  <p id="bmsg"></p>
+  <h3 id="bt1"></h3><svg id="bb1" viewBox="0 0 354 354"></svg>
+  <h3 id="bt2"></h3><svg id="bb2" viewBox="0 0 354 354"></svg>
  </div>
  <div id="bwait" hidden>
-  <h2 id="bh"></h2><p id="bsub">もうすぐ対戦がはじまります</p>
-  <div id="bst" class="stat"></div>
-  <div id="bwho"><div id="bclk2"></div><div class="bnote"><i class="tape"></i><div id="bnm"></div><p>ボーナスウォールを<br>選んでいます…</p><small>その壁にぶつかると、観戦者に 🪙+2</small></div></div>
-  <div id="brk" class="memo list"></div>
+  <p id="bw1"></p>
+  <div id="bpl" hidden><h3>🪙 コインランキング</h3><table id="brk"></table><div id="bwho"></div></div>
  </div>
 </section>
 <section id="tour" hidden>
- <div id="tmsg2" class="next"></div>
- <div id="tfmt" hidden><b>形式</b><div class="pick"><button id="tf1">シングル</button><button id="tf2">ダブルス</button><button id="tf3">マルチ</button></div></div>
+ <h3 id="tmsg2"></h3>
  <div id="tbrd"></div>
  <p id="twait"></p>
- <button id="tstart" hidden>開始</button><button id="tend" hidden>大会を終了(ロビーへ)</button>
+ <div id="tfmt" hidden><p>次の試合の形式を選んでください</p><div class="row"><button id="tf1">シングル</button><button id="tf2">ダブルス</button><button id="tf3">マルチ</button></div></div>
+ <div class="row"><button id="tstart" hidden>開始</button><button id="tend" hidden>大会を終了(ロビーへ)</button></div>
 </section>
 <section id="game" hidden>
- <div id="mst" hidden></div>
- <div class="sheet"><div class="hd"><div id="t1"></div><span id="g1"></span></div><svg id="b1"></svg></div>
- <div class="lgrow"><div class="memo"><div id="lg"></div></div><button id="al">全ログ</button></div>
- <div id="mid">
-  <p id="bs" class="bs" hidden></p>
-  <p id="fst" hidden></p>
-  <button id="back" hidden>ロビーに戻る</button>
-  <div id="tpick" hidden><p id="tmsg"></p><div id="tfl"></div><div class="row"><button id="tnx">次へ</button><button id="tw1"></button><button id="tw2"></button><button id="twr">ランダム</button></div></div>
- </div>
- <div class="sheet" id="s2"><div class="hd"><div id="t2"></div><span id="g2"></span></div><svg id="b2"></svg></div>
+ <h3 id="t1"></h3><svg id="b1" viewBox="0 0 354 354"></svg>
+ <p id="mst" hidden></p>
+ <div class="lgrow"><div id="lg"></div><button id="al">全ログ</button></div>
+ <p id="bs" class="bs" hidden></p>
+ <p id="fst" hidden></p>
+ <button id="back" hidden>ロビーに戻る</button>
+ <div id="tpick" hidden><p id="tmsg"></p><div id="tfl"></div><div class="row"><button id="tnx">次へ</button><button id="tw1"></button><button id="tw2"></button><button id="twr">ランダム</button></div></div>
+ <h3 id="t2"></h3><svg id="b2" viewBox="0 0 354 354"></svg>
 </section>
 <button id="out">ルームを出る</button>
-<div id="flog" hidden><div class="pad"><h2>全ログ</h2><p id="flsub"></p><div id="fls"><div id="flin"></div></div><i id="flth"></i></div><button id="flx">閉じる</button></div>
+<img id="stamp" src="stamp.png?v=2" hidden alt=""><img id="stamp2" src="stamp_ok.png?v=1" hidden alt="">
 <div id="ov" hidden></div><div id="tn" hidden></div><div id="fx" hidden></div>
-<button id="tb" hidden>大会表</button><div id="tp" hidden><div class="tpp"><h2>大会表</h2><p id="tps"></p><div id="tpc"></div><button id="tpx">閉じる</button></div></div>
+<button id="tb" hidden>大会表</button><div id="tp" hidden><div id="tpc"></div><button id="tpx">閉じる</button></div>
 <script>onerror=(m,s,l)=>alert(m+" L"+l);addEventListener("unhandledrejection",e=>alert(e.reason))</script>
-<script src="backguard.js?v=28"></script>
-<script type="module" src="main.js?v=28"></script>
+<script src="backguard.js?v=29"></script>
+<script type="module" src="main.js?v=29"></script>
 </body></html>

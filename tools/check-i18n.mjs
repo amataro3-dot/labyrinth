@@ -13,8 +13,7 @@ const JP = /[぀-ヺー-ヿ一-鿿]/;
 const problems = [];
 
 // main.js: T( の中の文字(T(a?"…":"…") のような書き方も)を取り出す
-// 説明(/* … */ と // …)は、行の数をかえずに消してから調べる
-const main = fs.readFileSync("main.js", "utf8").replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, " ")).replace(/(;|\})\s+\/\/ .*$/gm, "$1");
+const main = fs.readFileSync("main.js", "utf8");
 let clean = main;
 for (let i = main.indexOf("T("); i >= 0; i = main.indexOf("T(", i + 2)) {
   if (/[\w$.]/.test(main[i - 1] || "")) continue;
