@@ -95,6 +95,52 @@ export function wreath() {
   return `<svg class="hm" viewBox="-20 -20 40 40" aria-hidden="true"><path d="${d}" stroke="${RED}" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 
+/* ---- トーナメントの表 ----
+   横向き(左が1回戦、右が決勝)。o の中身:
+   rows 左の名前 [{n, col, out}](out=負けた人。null は空き枠) / rr 何回戦まであるか / win {"回-番目": 0か1}(勝ったのは上か下か)
+   cur いまの試合 ["回-番目"] + note ふせんの字 / lab 回戦の名前 / champ 優勝した人 {n, col} / bye・top 「(不戦勝)」「優勝」の字 */
+const textW = s => [...s].reduce((a, c) => a + (c.charCodeAt(0) < 256 ? .58 : 1), 0);
+/* 名前を、横 w に入る大きさで書く。長い名前は2行 */
+function nameText(n, x, y, w, base, col, anchor) {
+  const t = (s, yy, z) => `<text x="${x}" y="${yy.toFixed(1)}" class="hn" font-size="${z.toFixed(1)}" fill="${col}" text-anchor="${anchor}">${esc(s)}</text>`, one = w / textW(n);
+  if (one >= 10.5) { const z = Math.min(base, one); return t(n, y + z * .36, z); }
+  const c = [...n], h = Math.ceil(c.length / 2), a = c.slice(0, h).join(""), b = c.slice(h).join(""), z = Math.min(12, w / Math.max(textW(a), textW(b)));
+  return t(a, y - 1.5, z) + t(b, y + z - .5, z);
+}
+export function bracket(o) {
+  setSeed(11); const R = o.rows.length > 4 ? 50 : 58, Tp = 24, x0 = 98, xe = 296, n = o.rr, st = n > 2 ? [150, 200, 250] : [164, 230], xs = [x0, ...st, xe], H = Tp + o.rows.length * R + 6;
+  const row = i => Tp + R / 2 + i * R, y = (r, k) => r < 0 ? row(k) : (y(r - 1, 2 * k) + y(r - 1, 2 * k + 1)) / 2, cnt = r => o.rows.length / 2 ** (r + 1);
+  const ln = (a, b, c, d, col = INK) => pen(a, b, c, d, col, col === RED ? 2.6 : 1.4, 1, col === RED ? .6 : .7), small = (x, yy, t, z = 11) => `<text x="${x}" y="${yy}" class="hn" font-size="${z}" fill="${GRAY}" text-anchor="middle">${esc(t)}</text>`;
+  let s = o.lab.map((t, r) => small((xs[r] + xs[r + 1]) / 2 + (r ? 0 : 3), 12, t)).join("");
+  // いまの試合(黄色いマーカー)
+  for (const k of o.cur || []) { const [r, i] = k.split("-").map(Number), a = y(r - 1, 2 * i), b = y(r - 1, 2 * i + 1); s += `<rect x="${xs[r] - 4}" y="${a - 8}" width="${xs[r + 1] - xs[r] + 8}" height="${b - a + 16}" rx="6" fill="#ffe36b" opacity=".55" transform="rotate(-1 ${xs[r]} ${(a + b) / 2})"/>`; }
+  // 名前
+  o.rows.forEach((p, i) => {
+    const yy = row(i); if (!p) { s += `<text x="28" y="${yy + 4}" class="hn" font-size="12.5" fill="${GRAY}">${esc(o.bye)}</text>`; return; }
+    s += `<g opacity="${p.out ? .55 : 1}">${pawn(p.col, initial(p.n), 12, yy, .8)}</g>` + nameText(p.n, 28, yy, 66, 14, p.out ? "#8d96a8" : p.col, "start");
+  });
+  // 線(紺)→ 勝った人の線(赤ペン)
+  o.rows.forEach((p, i) => { s += p ? ln(x0, row(i), xs[1], row(i)) : `<g opacity=".7">${pen(x0, row(i), xs[1], row(i), "#9aa3b5", 1.2, 1, .6)}</g>`; });
+  const end = o.champ ? xe - 10 : xe;
+  for (let r = 0; r < n; r++) for (let i = 0; i < cnt(r); i++) s += ln(xs[r + 1], y(r - 1, 2 * i), xs[r + 1], y(r - 1, 2 * i + 1)) + ln(xs[r + 1], y(r, i), r === n - 1 ? end : xs[r + 2], y(r, i));
+  for (let r = 0; r < n; r++) for (let i = 0; i < cnt(r); i++) {
+    const w = o.win[r + "-" + i]; if (w === undefined) continue; const f = y(r - 1, 2 * i + w), m = y(r, i);
+    s += (r ? "" : ln(x0, f, xs[1], f, RED)) + ln(xs[r + 1], f, xs[r + 1], m, RED) + ln(xs[r + 1], m, r === n - 1 ? end : xs[r + 2], m, RED);
+  }
+  // 優勝
+  const fy = y(n - 1, 0), cr = (x, yy, z) => `<g transform="translate(${x},${yy}) scale(${z})"><path d="M3,15 L2,5 L7,10 L11,3 L15,10 L20,5 L19,15 Z" fill="#ffd54a" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/></g>`;
+  if (o.champ) { const c = xe + 6; s += cr(c - 16, fy - 50, 1.45) + pawn(o.champ.col, initial(o.champ.n), c, fy, .95) + nameText(o.champ.n, c, fy + 29, 50, 14, o.champ.col, "middle") + small(c, fy + 52, o.top); }
+  else s += cr(xe - 8, fy - 34, 1) + `<text class="cv" x="${xe + 3}" y="${fy + 5}" font-size="22" fill="${GRAY}" stroke="#fbf9f1" stroke-width="5" paint-order="stroke">?</text>` + small(xe + 3, fy + 19, o.top);
+  // ふせん(決勝は右に王冠があるので、マーカーのまん中に)
+  for (const k of o.cur || []) {
+    const [r, i] = k.split("-").map(Number), w = Math.max(74, textW(o.note) * 12 + 14), last = r === n - 1, m = y(r, i);
+    s += `<g transform="translate(${(last ? (xs[r] + xs[r + 1] - w) / 2 : xs[r + 1] + 6).toFixed(1)},${last ? m - 12 : m - 34}) rotate(3)"><rect class="fsn" width="${w}" height="24" fill="#d6ecff"/><text class="hn" x="${w / 2}" y="16" font-size="12" fill="${INK}" text-anchor="middle">${esc(o.note)}</text></g>`;
+  }
+  return `<svg class="brk" viewBox="0 0 324 ${H}" role="img">${s}</svg>`;
+}
+/* フロアのふせんの下の、ページのはしの線 */
+export const edge = `<svg class="edge" viewBox="0 0 340 6" preserveAspectRatio="none" aria-hidden="true"><path d="M2,3 Q90,1.5 170,3.5 T338,2.5" stroke="${INK}" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>`;
+
 /* ---- 盤面 ----
    B = {S, G, w:[壁のキー]}、o の中身:
    seed 外わくの形(上=11・下=5) / act 外わくの色(番の人の色) / can 進めるマス + hl マーカーの色

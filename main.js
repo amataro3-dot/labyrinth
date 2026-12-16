@@ -333,23 +333,32 @@ async function tmatch(a,b){for(const k of["boards","g","log","bets","prog","bonu
 async function tafter(w){const t=R.t;if(tbusy||!t||t.st!=="match"||!t.cur)return;tbusy=1;
  try{await put("slots",null);await trecord(t.cur,w);await put("phase","tour")}finally{tbusy=0}}
 const tname=(t,r)=>r===t.rr-1?T("決勝"):r===t.rr-2?T("準決勝"):T("{n}回戦",{n:r+1});
-function tdisp(){const t=R.t;if(!t)return "";if(t.k!=="tour")return tdisp2(t);let h="";
- const who=u=>u?(u==="bye"?T("不戦勝"):SAN(nh(tn(t,u)))):"?";
- for(let r=0;r<t.rr;r++){h+=`<div class="tr">${tname(t,r)}</div>`;
-  for(let j=0;j<t.Pw/2**(r+1);j++){const k=r+"-"+j,mm=t.m[k]||{},cur=(t.batch||[t.cur]).includes(k)&&t.st!=="done";
-   h+=`<div class="${cur?"tcur":""}">${cur?"▶ ":""}${mm.b==="bye"?who(mm.a)+T("(不戦勝)"):who(mm.a)+" VS "+who(mm.b)}${mm.w&&mm.b!=="bye"?" → 🏆"+nh(tn(t,mm.w)):""}</div>`}}
- return h}
-function tour(){const t=R.t;if(!t)return;if(t.k!=="tour")return tour2(t);const adm=R.admin===me,mt=t.m?.[t.cur]||{},bt=t.batch||[];
- $("#tmsg2").innerHTML=t.st==="done"?T("🏆 優勝 {n}!",{n:SAN(nh(tn(t,t.champ)))}):bt.length>1?T("次の試合({n}試合を同時に)",{n:bt.length})+"<br>"+bt.map((k,i)=>{const m=t.m[k]||{};return `${T("{f}フロア",{f:FL[i]})} ${tname(t,+k.split("-")[0])}: ${SAN(nh(tn(t,m.a)))} VS ${SAN(nh(tn(t,m.b)))}`}).join("<br>"):T("次の試合({r})",{r:tname(t,+String(t.cur).split("-")[0])})+`<br>${SAN(nh(tn(t,mt.a)))} VS ${SAN(nh(tn(t,mt.b)))}`;
- $("#tbrd").innerHTML=tdisp();
- $("#tstart").hidden=!(adm&&t.st==="announce");$("#tend").hidden=!(adm&&t.st==="done");
- $("#twait").textContent=adm?"":(t.st==="done"?T("管理者が大会を終了するのを待っています…"):T("管理者が「開始」を押すのを待っています…"))}
+/* 大会の名前と人数、いまの試合 */
+const TK={tour:T("トーナメント"),ls:T("リーグ戦"),ld:T("リーグ戦"),off:T("公式戦")},tttl=t=>T("{k}({n}人)",{k:TK[t.k],n:Object.keys(t.pn||{}).length});
+const tno=t=>t.batch?.length>1?T("第{i}〜{j}/{n}試合",{i:t.i+1,j:t.i+t.batch.length,n:t.n}):T("第{i}/{n}試合",{i:t.i+1,n:t.n});
+const tkeys=t=>t.st==="done"?[]:t.batch?.length?t.batch:t.cur?[t.cur]:[];
+/* 大会表の中身: トーナメントは線の表、リーグ戦・公式戦は順位と記録 */
+function tdisp(){const t=R.t;if(!t)return "";if(t.k!=="tour")return tdisp2(t);
+ const out=new Set(),win={},ms=Object.entries(t.m||{});
+ for(const[k,m]of ms)if(m.w){win[k]=m.w===m.a?0:1;[m.a,m.b].forEach(u=>{if(u&&u!==m.w)out.add(u)})}
+ const man=u=>({n:tn(t,u),col:pc(tn(t,u)),out:out.has(u)}),rows=[];
+ for(let j=0;j<t.Pw/2;j++){const m=t.m["0-"+j];rows.push(man(m.a),m.b==="bye"?null:man(m.b))}
+ return Q.bracket({rows,rr:t.rr,win,cur:tkeys(t),note:"▶ "+T(t.st==="match"?"いまの試合":"次の試合"),lab:Array.from({length:t.rr},(_,r)=>tname(t,r)),champ:t.st==="done"&&t.champ?man(t.champ):null,bye:T("(不戦勝)").trim(),top:T("優勝")})}
+/* 上の黄色いふせん: 次の試合・優勝 */
+const vsl=(a,b)=>`<div class="v">${a}<em>vs</em>${b}</div>`,flt=i=>`<small>${T("{f}フロア",{f:FL[i]})}</small>`;
+const champs=a=>`${T("🏆 優勝")}<div class="v win">${a.map((n,i)=>`<span>${who(n)}${i===a.length-1?"!":""}</span>`).join("")}</div>`;
+function tour(){const t=R.t;if(!t)return;if(t.k!=="tour")return tour2(t);const adm=R.admin===me,ks=tkeys(t),done=t.st==="done",
+  vs=k=>{const m=t.m?.[k]||{};return vsl(who(tn(t,m.a),1),who(tn(t,m.b),1))};
+ $("#tmsg2").innerHTML=done?champs([tn(t,t.champ)]):ks.length>1?T("次の試合({n}試合を同時に)",{n:ks.length})+ks.map((k,i)=>`<div class="fr">${flt(i)}${vs(k)}</div>`).join(""):T("次の試合({r})",{r:tname(t,+String(ks[0]).split("-")[0])})+vs(ks[0]);
+ $("#tbrd").innerHTML=tdisp();$("#tfmt").hidden=true;
+ $("#tstart").hidden=!(adm&&t.st==="announce");$("#tend").hidden=!(adm&&done);
+ $("#twait").textContent=adm?"":done?T("管理者が大会を終了するのを待っています…"):T("管理者が「開始」を押すのを待っています…")}
 function tctl(rev,g){const t=R.t,on=!!t&&rev&&R.admin===me&&t.st==="match";$("#tpick").hidden=!on;if(!on)return;$("#tfl").innerHTML="";$("#tnx").disabled=false;
  if(t.k!=="tour"){$("#tmsg").textContent=T("第{i}/{n}試合が終わりました",{i:t.i+1,n:t.n});$("#tnx").hidden=false;$("#tw1").hidden=$("#tw2").hidden=$("#twr").hidden=true;return}
  const mt=t.m?.[t.cur]||{},dr=g.res==="draw";
- $("#tmsg").textContent=dr?T("引き分け!勝者を選んでください"):T("{n}の勝ち",{n:SAN(PN(g.res))});
+ $("#tmsg").textContent=dr?T("引き分け!勝者を選んでください"):T("{n}の勝ち",{n:PN(g.res)});
  $("#tnx").hidden=dr;$("#tw1").hidden=$("#tw2").hidden=$("#twr").hidden=!dr;
- $("#tw1").textContent=T("{n}の勝ち",{n:SAN(tn(t,mt.a))});$("#tw2").textContent=T("{n}の勝ち",{n:SAN(tn(t,mt.b))})}
+ $("#tw1").innerHTML=who(tn(t,mt.a));$("#tw2").innerHTML=who(tn(t,mt.b))}
 $("#tstart").onclick=async()=>{if(R.t.k!=="tour")return tstart2();if(R.t.batch?.length)return tstartF();const t=R.t,mt=t.m[t.cur],pl=R.players||{},ha=!!pl[mt.a],hb=!!pl[mt.b];
  if(!ha||!hb){await trecord(t.cur,ha?mt.a:hb?mt.b:[mt.a,mt.b][Math.floor(Math.random()*2)]);return}
  await tmatch(mt.a,mt.b)};
@@ -365,12 +374,13 @@ async function fgo(t,fl){fpick={};for(const k of["boards","g","log","bets","prog
 function ftctl(){const t=R.t,fl=ROOM.fl||{},ks=Object.keys(fl).sort(),on=!!t&&t.st==="match"&&R.admin===me&&ks.every(F=>fdone(fl[F]));
  $("#tpick").hidden=!on;if(!on)return;$("#tw1").hidden=$("#tw2").hidden=$("#twr").hidden=true;
  const nm=(F,u)=>fl[F].g?.names?.[u]||fl[F].nm?.[u]||ROOM.players?.[u]?.name||"?";let need=0,h="";
- ks.forEach(F=>{const g=fl[F].g||{};
-  if(g.res==="draw"){if(t.k==="tour"){const m=t.m[fl[F].mk];if(!fpick[F])need++;
-    h+=`<div>${T("{f}フロア 引き分け → 勝者:{w}",{f:F,w:fpick[F]?SAN(esc(nm(F,fpick[F]))):T("選んでください")})}</div><div class="row"><button data-f="${F}" data-w="${m.a}">${SAN(esc(nm(F,m.a)))}</button><button data-f="${F}" data-w="${m.b}">${SAN(esc(nm(F,m.b)))}</button><button data-f="${F}" data-w="rnd">${T("ランダム")}</button></div>`}
-   else h+=`<div>${T("{f}フロア 引き分け",{f:F})}</div>`}
-  else h+=`<div>${T("{f}フロア {n}の勝ち",{f:F,n:SAN(esc(g.names?.[g.res]||"?"))})}</div>`});
- $("#tmsg").textContent=t.k==="tour"?T("全フロアの試合が終わりました"):T("第{i}〜{j}/{n}試合が終わりました",{i:t.i+1,j:t.i+ks.length,n:t.n});
+ ks.forEach(F=>{const g=fl[F].g||{};let x;
+  if(g.res!=="draw")x=`<span>${T("{n}の勝ち",{n:(g.mem?.[g.res]||[g.res]).map(u=>who(nm(F,u))).join("")})}</span>`;
+  else if(t.k!=="tour")x=`<span>${T("引き分け")}</span>`;
+  else{const m=t.m[fl[F].mk],pb=(w,l,on)=>`<button data-f="${F}" data-w="${w}" aria-pressed="${!!on}">${l}${on?Q.ring():""}</button>`;if(!fpick[F])need++;
+   x=`<span>${T("引き分け")} →</span><div class="pick">${[m.a,m.b].map(u=>pb(u,who(nm(F,u)),fpick[F]===u)).join("")}${pb("rnd",T("ランダム"))}</div>`}
+  h+=`<div class="fr f${F}"><b>${F}</b>${x}</div>`});
+ $("#tmsg").textContent=need?T("引き分け!勝者を選んでください"):t.k==="tour"?T("全フロアの試合が終わりました"):ks.length>1?T("第{i}〜{j}/{n}試合が終わりました",{i:t.i+1,j:t.i+ks.length,n:t.n}):T("第{i}/{n}試合が終わりました",{i:t.i+1,n:t.n});
  $("#tfl").innerHTML=h;$("#tnx").hidden=false;$("#tnx").disabled=need>0}
 $("#tfl").onclick=e=>{const b=e.target.closest("button");if(!b)return;const F=b.dataset.f,m=R.t.m[ROOM.fl[F].mk];fpick[F]=b.dataset.w==="rnd"?rnd([m.a,m.b]):b.dataset.w;draw()};
 async function fnext(){const t0=R.t,fl=ROOM.fl||{},ks=Object.keys(fl).sort();if(tbusy||!t0||t0.st!=="match")return;tbusy=1;
@@ -383,8 +393,11 @@ $("#tnx").onclick=()=>FLM()?fnext():R.t.k==="tour"?tafter(R.g.res):tnext();
 $("#tw1").onclick=()=>tafter(R.t.m[R.t.cur].a);
 $("#tw2").onclick=()=>tafter(R.t.m[R.t.cur].b);
 $("#twr").onclick=()=>{const mt=R.t.m[R.t.cur];tafter([mt.a,mt.b][Math.floor(Math.random()*2)])};
-$("#tb").onclick=()=>{$("#tpc").innerHTML=tdisp();$("#tp").hidden=false};
-$("#tpx").onclick=()=>{$("#tp").hidden=true};
+/* 試合中に開く「大会表」: 右はしのふせん → 方眼の紙を1枚かぶせる */
+function tsheet(){const t=R.t;if(!t)return;const now=t.k==="tour"?T("いまは{r}",{r:[...new Set(tkeys(t).map(k=>tname(t,+k.split("-")[0])))].join(T("、"))}):tno(t);
+ $("#tps").textContent=tttl(t)+T("・")+now;$("#tpc").innerHTML=tdisp()}
+$("#tb").onclick=()=>{$("#tp").hidden=false;$("#tb").hidden=true;tsheet();Q.cover($("#tp>div"),-.8)};
+$("#tpx").onclick=()=>{$("#tp").hidden=true;draw()};$("#tp").onclick=e=>{if(e.target.id==="tp")$("#tpx").onclick()};
 
 /* ---- event (league / official) ---- */
 const FN={single:T("シングル"),double:T("ダブルス"),multi:T("マルチ")},pk=(a,b)=>[a,b].sort().join("|"),rnd=a=>a[Math.floor(Math.random()*a.length)],shuf=a=>[...a].sort(()=>Math.random()-.5);
@@ -418,23 +431,24 @@ function tevent(tt,part,pn){const N=part.length,dv=tt==="ls"?0:tt==="ld"?6:3,v=R
  part.forEach(u=>{t.rec[u]={w:0,l:0,d:0};t.apps[u]=0;t.qc[u]=0});
  if(tt==="off")t.st="choose";else tre(t,tt==="ls"?"single":"double");return t}
 const luIds=lu=>lu.f==="single"?lu.ps:lu.f==="double"?[...lu.tA,...lu.tB]:[lu.q,...lu.cs];
-const luHtml=(t,lu)=>{const n=u=>SAN(nh(tn(t,u)));return lu.f==="single"?n(lu.ps[0])+" VS "+n(lu.ps[1]):lu.f==="double"?"A("+lu.tA.map(n).join("、")+") VS B("+lu.tB.map(n).join(T("、"))+")":T("出題者 ")+n(lu.q)+T("<br>挑戦者 ")+lu.cs.map(n).join(T("、"))};
+/* 次の試合の組み合わせ(黄色いふせんの中) */
+const luHtml=(t,lu)=>{const n=u=>who(tn(t,u));return lu.f==="single"?vsl(n(lu.ps[0]),n(lu.ps[1])):lu.f==="double"?`<div class="v"><b>A</b>${lu.tA.map(n).join("")}</div><div class="v"><em>vs</em></div><div class="v"><b>B</b>${lu.tB.map(n).join("")}</div>`:`<div class="v"><small>${T("出題者")}</small>${n(lu.q)}</div><div class="v"><small>${T("挑戦者")}</small>${lu.cs.map(n).join("")}</div>`};
 function trank(t){const co=!!R.set.coin,a=Object.keys(t.pn).map(u=>{const r=t.rec?.[u]||{};return{u,n:t.pn[u],c:co?cn(t.pn[u]):0,w:r.w||0,l:r.l||0,d:r.d||0,a:t.apps?.[u]||0}});
  a.sort((x,y)=>(y.c-x.c)||(y.w-x.w)||(y.d-x.d));let rk=0;
  a.forEach((x,i)=>{const p=a[i-1];if(!p||x.c!==p.c||x.w!==p.w||x.d!==p.d)rk=i+1;x.rk=rk});return a}
-function tdisp2(t){const co=!!R.set.coin;let h=`<table class="tk"><tr><th>${T("順位")}</th><th>${T("名前")}</th>${co?"<th>🪙</th>":""}<th>${T("勝-負-分")}</th><th>${T("出場")}</th></tr>`;
- trank(t).forEach(x=>{h+=`<tr><td>${x.rk}</td><td>${nh(x.n)}</td>${co?`<td>${x.c}</td>`:""}<td>${x.w}-${x.l}-${x.d}</td><td>${x.a}</td></tr>`});h+="</table>";
- (t.hist||[]).forEach((e,i)=>{const g=k=>Object.keys(e.r||{}).filter(u=>e.r[u]===k).map(u=>nh(tn(t,u))).join("、");
-  h+=`<div>${T("第{i}試合 {f}",{i:i+1,f:FN[e.f]})}:${g("w")?" ○"+g("w"):""}${g("d")?" △"+g("d"):""}${g("l")?" ●"+g("l"):""}</div>`});return h}
-function tour2(t){const adm=R.admin===me,done=t.st==="done",pr=tpres(t).length;let h;
- if(done)h=T("🏆 優勝 ")+trank(t).filter(x=>x.rk===1).map(x=>SAN(nh(x.n))).join(T("、"));
- else if(t.st==="choose"||!t.cur)h=T("第{i}/{n}試合<br>形式を選んでください",{i:t.i+1,n:t.n});
- else if(t.batch?.length>1)h=T("第{i}〜{j}/{n}試合 {f}(同時)",{i:t.i+1,j:t.i+t.batch.length,n:t.n,f:FN[t.cur.f]})+"<br>"+t.batch.map((lu,i)=>`${T("{f}フロア",{f:FL[i]})}: ${luHtml(t,lu)}`).join("<br>");
- else h=T("第{i}/{n}試合 {f}",{i:t.i+1,n:t.n,f:FN[t.cur.f]})+`<br>${luHtml(t,t.cur)}`;
+/* 順位(罫線のメモ)と、試合の記録。1位の王冠は、1試合でも終わってから */
+function tdisp2(t){const co=!!R.set.coin,hist=t.hist||[],mk={w:"○",d:"△",l:"●"};
+ return `<div class="memo rank${co?" co":""}"><div class="h">${T("🏆 順位")}</div><div class="g hd"><span></span><span></span><span>${T("名前")}</span>${co?"<span>🪙</span>":""}<span>${T("勝-負-分")}</span><span>${T("出場")}</span></div>${trank(t).map(x=>{const top=x.rk===1&&hist.length;return `<div class="g${x.n===name?" me":""}"><b class="${top?"one":""}">${x.rk}</b>${Q.sticker(pc(x.n),x.n)}<span class="n" style="color:${pc(x.n)}"><span>${esc(x.n)}</span>${top?Q.crown:""}</span>${co?`<span class="c">🪙<b>${x.c}</b></span>`:""}<b>${x.w}-${x.l}-${x.d}</b><b>${x.a}</b></div>`}).join("")}</div>`+
+  (hist.length?`<div class="memo hist"><div class="h">${T("📝 試合の記録")}</div>${hist.map((e,i)=>`<div class="hl"><small>${T("第{i}試合 {f}",{i:i+1,f:FN[e.f]})}</small> ${["w","d","l"].flatMap(k=>Object.keys(e.r||{}).filter(u=>e.r[u]===k).map(u=>`<span><i class="${k}">${mk[k]}</i>${nh(tn(t,u))}</span>`)).join(" ")}</div>`).join("")}</div>`:"")}
+function tour2(t){const adm=R.admin===me,done=t.st==="done",pr=tpres(t).length,bt=t.batch||[];let h;
+ if(done)h=champs(trank(t).filter(x=>x.rk===1).map(x=>x.n));
+ else if(t.st==="choose"||!t.cur)h=tno({...t,batch:null})+`<div class="v">${T(adm?"形式を選んでください":"管理者が形式を選んでいます…")}</div>`;
+ else if(bt.length>1)h=`${tno(t)} ${FN[t.cur.f]}${T("(同時)")}`+bt.map((lu,i)=>`<div class="fr${lu.f==="double"?" db":""}">${flt(i)}<div>${luHtml(t,lu)}</div></div>`).join("");
+ else h=`${tno(t)} ${FN[t.cur.f]}`+luHtml(t,t.cur);
  $("#tmsg2").innerHTML=h;$("#tbrd").innerHTML=tdisp2(t);
- $("#tfmt").hidden=!(adm&&t.k==="off"&&!done);[["tf1",2],["tf2",4],["tf3",3]].forEach(([id,k])=>$("#"+id).disabled=pr<k);
+ $("#tfmt").hidden=!(adm&&t.k==="off"&&!done);[["tf1",2,"single"],["tf2",4,"double"],["tf3",3,"multi"]].forEach(([id,k,f],i)=>{const b=$("#"+id);b.disabled=pr<k;pickOn(b,!done&&t.cur?.f===f,Q.BLUE,9+i)});
  $("#tstart").hidden=!(adm&&t.st==="announce"&&!!t.cur);$("#tend").hidden=!(adm&&done);
- $("#twait").textContent=adm?"":done?T("管理者が大会を終了するのを待っています…"):t.st==="choose"?T("管理者が形式を選んでいます…"):T("管理者が「開始」を押すのを待っています…")}
+ $("#twait").textContent=adm||t.st==="choose"?"":done?T("管理者が大会を終了するのを待っています…"):T("管理者が「開始」を押すのを待っています…")}
 async function tchoose(f){const t=tcl();if(t.st==="done"||t.st==="match")return;
  if(PAR()&&f!=="multi"){const b=tbatch(t,f);if(!b.length)return alert(T("その形式を行う人数が足りません"));t.batch=b;t.cur=b[0];t.st="announce";await put("t",t);return}
  const lu=tpick(t,f);if(!lu)return alert(T("その形式を行う人数が足りません"));t.batch=null;t.cur=lu;t.st="announce";await put("t",t)}
@@ -608,7 +622,7 @@ function play(){const g=R.g;if(g.multi)return mplay(g);$("#game").classList.remo
  liveLog(myTurn);
  if(FLM()){const fl=ROOM.fl||{},all=Object.keys(fl).every(F=>fdone(fl[F]));
   $("#back").hidden=!(all&&R.admin===me)||!!R.t;ftctl();
-  $("#fst").hidden=false;$("#fst").textContent=all?(R.admin===me?"":R.t?T("管理者が「次へ」を押すのを待っています…"):T("管理者がロビーに戻すのを待っています…")):rev?T("ほかのフロアが終わるのを待っています(下のボタンで観戦できます)"):""}
+  $("#fst").hidden=false;$("#fst").textContent=all?(R.admin===me?"":R.t?T("管理者が「次へ」を押すのを待っています…"):T("管理者がロビーに戻すのを待っています…")):rev?T("ほかのフロアが終わるのを待っています(下のふせんで観戦できます)"):""}
  else{$("#fst").hidden=true;$("#back").textContent=T(local?"最初の画面に戻る":"ロビーに戻る");$("#back").hidden=!(rev&&(R.admin===me||local))||!!R.t;tctl(rev,g)}
  {const e=$("#bs");e.hidden=local||!R.set.coin;
   if(!e.hidden){const my=(R.bets||{})[me];
@@ -654,9 +668,10 @@ $("#ov").onclick=()=>{if(Date.now()-ovAt<300)return;const g=R.g,st=g?.stage,n={g
  const lg=async()=>{if(st==="goal")await psh("log",n==="sudden"?"SUDDEN DEATH":g.res==="draw"?"DRAW":PN(g.res)+":WIN");if(st==="end")await psh("log","REVEAL")};
  if(local){lg();if(st==="sudden"&&!g.sd){put("g/sd",1);turn(1,1)}put("g/stage",n);return}
  /* オンライン: 何人かが同時にタップしても、先に取れた1人(g/lg)だけがログを書いて、そのあと画面を進める(賭けやコインの行より前に「勝ち」が入る)。
-    その人の接続が切れて止まったときのために、ほかの人のタップでも1秒後に進む */
+    その人の接続が切れて止まったときのために、ほかの人のタップでも1秒後に進む
+    (そのあいだに、サドンデスで2回目のゴールが入ったり、ほかのフロアに切りかえたりしていたら、何もしない) */
  const first=(p,f)=>runTransaction(ref(db,`rooms/${rid}/${fp(p)}`),f).then(r=>r.committed);
- if(st!=="sudden")first("g/lg",v=>v===n?undefined:n).then(async ok=>{if(ok){await lg();await put("g/stage",n)}else setTimeout(()=>{if(R.g?.stage===st)put("g/stage",n)},1000)});
+ if(st!=="sudden")first("g/lg",v=>v===n?undefined:n).then(async ok=>{if(ok){await lg();await put("g/stage",n)}else setTimeout(()=>{const x=R.g;if(x?.stage===st&&x.after===g.after&&x.order?.join()===g.order.join())put("g/stage",n)},1000)});
  else if(g.sd){if(g.turn===1)put("g/stage",n)}
  else first("g/sd",v=>v?undefined:1).then(async ok=>{if(ok){await turn(1,1);await put("g/stage",n)}})};
 /* ターンの発表。✕ が出ているあいだは、消えるころまで待ってから出す */
@@ -672,7 +687,7 @@ function tinfo(ph){const e=$("#tinfo"),g=R.g;let h="";
  else if(ph==="lobby")h=`<div class="room"><small>${T("ルームID")}</small><b id="lid">${rid}</b></div>`;
  else{const v=(a,b)=>`<span class="vsn"><span>${a}</span><span>${b}</span></span>`,rm=T("ルーム")+" "+rid,o=gids().find(x=>x&&x!==tOf(me)),fm=`${T(DBL()?"ダブルス":MULTI()?"マルチ":"シングル")}・${T("壁{n}枚",{n:R.set?.walls})}`,see=esc(T("観戦中(あなた: {n})",{n:name}));
   if(local){if(ph==="setup")h=v("vs "+esc(gname(o)),T("強さ")+": "+T(["よわい","ふつう","つよい"][lvl-1]))}
-  else if(ph==="tour")h=v(rm,"");
+  else if(ph==="tour")h=v(R.t?tttl(R.t):"",rm);
   else if(!isF(me))h=v(see,rm);
   else if(g?.multi&&ph==="play")h=v(me===g.q?T("マルチ・出題者(あなた)"):T("マルチ・挑戦者"),rm);
   else if(ph==="setup"&&!$("#sinfo").hidden&&!MULTI())h=v(o?"vs "+(DBL()?`${team(o)}(${mem(o).map(u=>esc(P(u))).join("・")})`:esc(gname(o))):"",rm);
@@ -687,9 +702,11 @@ function draw(){if(!R||!R.phase)return;const ph=R.phase;
  if(ph!=="setup")go=0;if(ph!=="bonus")go2=0;
  show(ph==="lobby"?"lobby":ph==="setup"?"setup":ph==="bonus"?"bonus":ph==="tour"?"tour":"game");
  if(ph==="lobby")lobby();else if(ph==="setup")setup();else if(ph==="bonus")bonus();else if(ph==="tour")tour();else if(R.g)play();
- $("#tb").hidden=!R.t;if(!$("#tp").hidden)$("#tpc").innerHTML=tdisp();
+ /* 「大会表」のふせんは試合中だけ(大会の画面には同じ表が出ている) */
+ if(!R.t||ph==="tour")$("#tp").hidden=true;$("#tb").hidden=!R.t||ph==="tour"||!$("#tp").hidden;if(!$("#tp").hidden)tsheet();
  {const fe=$("#ftab");fe.hidden=!FLM();if(FLM()){const fl=ROOM.fl||{},a=actFl();
-  fe.innerHTML=Object.keys(fl).sort().map(F=>{const f=fl[F],st=fdone(f)?"🏁":f.phase==="play"?"⚔️":f.phase==="bonus"?"🎯":"🛠";return `<button data-f="${F}" class="${F===VF?"on":""}"${a&&a!==F?" disabled":""}>${F}${st}</button>`}).join("")}}
+  /* フロアの切りかえ: インデックスのふせん(A〜D で色がちがう) */
+  fe.innerHTML=Object.keys(fl).sort().map(F=>{const f=fl[F],st=fdone(f)?"🏁":f.phase==="play"?"⚔️":f.phase==="bonus"?"🎯":"🛠";return `<button data-f="${F}" class="f${F}${F===VF?" on":""}" aria-pressed="${F===VF}"${a&&a!==F?" disabled":""}><b>${F}<span>${st}</span></b><small>${T(f.mode==="double"?"ダブルス":"シングル")}</small></button>`}).join("")+Q.edge}}
  tinfo(ph);$("#out").textContent=T(local?"ゲームをやめる":"ルームを出る");if(ph!=="play"&&ph!=="floor")$("#flog").hidden=true;
  document.documentElement.style.setProperty("--ex",(ph==="play"||ph==="floor"?$("#mid").offsetHeight:0)+"px");ov();tnfx();if(local)cpu()}
 

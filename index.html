@@ -92,11 +92,11 @@
  </div>
 </section>
 <section id="tour" hidden>
- <h3 id="tmsg2"></h3>
+ <div id="tmsg2" class="next"></div>
+ <div id="tfmt" hidden><b>形式</b><div class="pick"><button id="tf1">シングル</button><button id="tf2">ダブルス</button><button id="tf3">マルチ</button></div></div>
  <div id="tbrd"></div>
  <p id="twait"></p>
- <div id="tfmt" hidden><p>次の試合の形式を選んでください</p><div class="row"><button id="tf1">シングル</button><button id="tf2">ダブルス</button><button id="tf3">マルチ</button></div></div>
- <div class="row"><button id="tstart" hidden>開始</button><button id="tend" hidden>大会を終了(ロビーへ)</button></div>
+ <button id="tstart" hidden>開始</button><button id="tend" hidden>大会を終了(ロビーへ)</button>
 </section>
 <section id="game" hidden>
  <div id="mst" hidden></div>
@@ -113,7 +113,7 @@
 <button id="out">ルームを出る</button>
 <div id="flog" hidden><div class="pad"><h2>全ログ</h2><p id="flsub"></p><div id="fls"><div id="flin"></div></div><i id="flth"></i></div><button id="flx">閉じる</button></div>
 <div id="ov" hidden></div><div id="tn" hidden></div><div id="fx" hidden></div>
-<button id="tb" hidden>大会表</button><div id="tp" hidden><div id="tpc"></div><button id="tpx">閉じる</button></div>
+<button id="tb" hidden>大会表</button><div id="tp" hidden><div class="tpp"><h2>大会表</h2><p id="tps"></p><div id="tpc"></div><button id="tpx">閉じる</button></div></div>
 <script>onerror=(m,s,l)=>alert(m+" L"+l);addEventListener("unhandledrejection",e=>alert(e.reason))</script>
 <script src="backguard.js?v=28"></script>
 <script type="module" src="main.js?v=28"></script>

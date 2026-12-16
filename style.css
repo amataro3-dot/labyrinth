@@ -281,6 +281,10 @@ html[lang=en] .big{font-size:28px}
 #bo{justify-content:space-around;gap:6px}#bo button{min-width:0;padding:4px 8px}#bo .st{width:20px;height:20px}
 #bvt,#bhint{font-size:calc(12px*var(--fs));color:var(--gray);margin:4px 0 0}
 
+/* せまい画面で、チームの名前が切れないように */
+.idx button span{white-space:nowrap}
+@media(max-width:345px){.idx button,#bo button{font-size:13px;gap:3px}.idx .who,#bo .who{gap:2px}.idx .st,#bo .st{width:17px;height:17px}#bo{gap:0}#bo button{padding:4px 5px}.idx{margin-left:4px}.idx button{padding-left:8px;padding-right:8px}}
+
 /* ---- ダブルスの共同の壁づくり ---- */
 #ded{display:flex;flex-direction:column}
 #team{margin:2px 0 4px}.trn{position:absolute;right:-8px;top:-10px;background:#fff;border:1.4px solid var(--ink);border-radius:8px 5px 9px 6px;padding:0 7px;font-size:calc(12px*var(--fs));line-height:1.6;transform:rotate(6deg);z-index:1}
@@ -344,22 +348,75 @@ html[lang=en] .r .pick{gap:0 2px}html[lang=en] .r .pick button,html[lang=en] #md
 html[lang=en] .ck{font-size:13px;min-height:25px}
 html[lang=en] #lobby{gap:5px}html[lang=en] .r{margin-bottom:1px}html[lang=en] .r>b{line-height:30px}html[lang=en] .r .num{height:34px}
 
-/* ==== ここから下は、3回目で見本どおりに直す画面(大会・フロアの切りかえ)。いまは仮の形 ==== */
+/* ---- 大会(トーナメント・リーグ戦・公式戦) ---- */
 [data-s=tour]{padding-bottom:64px}
-#tour{margin-top:14px}#tour p{margin:2px 0}
-.bs{font-size:calc(12px*var(--fs));color:var(--gray);margin:2px 0}
-.tabs{display:flex;gap:6px}.tabs button{flex:1;min-width:0}
-.tk{width:100%;border-collapse:collapse;font-size:14px}
-.tk td,.tk th{padding:3px 5px;border-bottom:1px solid var(--line);text-align:left}
-#tb{position:fixed;right:0;top:118px;width:28px;min-height:0;padding:9px 0 9px 2px;background:#fff3a6;border:0;border-radius:5px 0 0 5px;box-shadow:-1px 2px 3px #0002;font-size:13px;line-height:1.2;writing-mode:vertical-rl;letter-spacing:2px;z-index:15}
-#tp{position:fixed;inset:0;background:var(--ruled),#fdfcf6;z-index:40;overflow:auto;padding:24px 16px}
-.tr{margin:10px 0 2px;color:var(--gray)}
-#tbrd div,#tpc div{padding:3px 0}.tcur{background:linear-gradient(#0000 40%,#ffe36bcc 40% 88%,#0000 88%)}
-#tpick{display:flex;flex-direction:column;gap:6px}#tpick .row,#tfl .row{flex-wrap:wrap}
-#tfl{display:flex;flex-direction:column;gap:4px}
-#ftab{position:fixed;left:16px;bottom:8px;z-index:6;background:none}
-#ftab button{padding:6px 10px;font-size:14px;flex:0 0 auto}
-[data-s=game] #ftab{position:static;order:1;margin:16px auto 0}
-#fst{font-size:14px}
+#tour{margin-top:12px;gap:0}
+.hn{font-family:var(--hand)}
+/* 次の試合・優勝の黄色いふせん */
+.next{width:fit-content;min-width:min(250px,100%);max-width:100%;margin:0 auto;background:#fff3a6;padding:6px 14px 9px;transform:rotate(-1.5deg);box-shadow:1px 2px 4px #0002;font-size:calc(13px*var(--fs));color:#6b5a1e}
+.next .v{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:1px 8px;min-width:0;font-size:calc(17px*var(--fs));color:var(--ink);margin-top:2px}
+.next .v em{font:700 20px/1 Caveat,cursive;color:var(--lgray)}.next .v>b{font:700 19px/1 Caveat,cursive;color:var(--gray)}
+.next .v small,.next .fr>small{font-size:calc(12px*var(--fs));color:#6b5a1e;white-space:nowrap}
+.next .win{font-size:calc(24px*var(--fs))}.next .win .st{width:28px;height:28px}.next .win>span{display:inline-flex;align-items:center;max-width:100%}
+.next .fr{display:flex;align-items:center;justify-content:center;gap:10px}.next .fr .v{font-size:calc(15px*var(--fs));margin:2px 0}
+.next .db{border-top:1.4px dashed #cdbb63;margin-top:5px;padding-top:4px}
+#tfmt{display:flex;align-items:center;justify-content:center;gap:10px;margin:12px 0 0}#tfmt>b{font-size:calc(12.5px*var(--fs));color:var(--gray)}#tfmt .pick{gap:8px}
+#twait{margin:12px 0 0;font-size:calc(13px*var(--fs));color:var(--gray)}#twait:empty{display:none}
+#tstart,#tend{align-self:center;min-width:200px;min-height:44px;margin-top:14px;font-size:calc(16px*var(--fs))}
+.brk{display:block;width:100%;max-width:344px;margin:12px auto 0}.fsn{filter:drop-shadow(1px 2px 2px #0002)}
+/* 順位と試合の記録(罫線のメモ) */
+.rank,.hist{margin:20px 2px 0;padding:6px 0;text-align:left;font-size:calc(14px*var(--fs))}.hist{margin-top:22px;transform:rotate(.5deg)}.hist:before{left:20%}
+.rank .h,.hist .h{height:27px;line-height:26px;padding:0 12px;font-size:calc(13px*var(--fs));color:var(--gray);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.g{display:grid;align-items:center;column-gap:6px;height:27px;padding:0 12px;border-bottom:1px solid var(--line)}
+.g{grid-template-columns:16px 22px minmax(0,1fr) 56px 36px}.co .g{grid-template-columns:16px 22px minmax(0,1fr) 44px 54px 34px}
+.g b{font:700 18px/1 Caveat,cursive;text-align:right;white-space:nowrap}.g>b:first-child{text-align:left;color:var(--lgray)}.g>b.one{color:#d99a00}
+.g .n{display:flex;align-items:center;gap:4px;min-width:0}.g .n>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.g .cr{width:20px;height:16px;margin:0;flex:none}
+.g.me .n>span{background:linear-gradient(#0000 55%,#ffe36b99 55% 88%,#0000 88%);padding:0 3px;margin:0 -3px;border-radius:3px 6px 4px 7px}
+.g .c{display:flex;align-items:center;justify-content:flex-end;gap:3px;font-size:13px}
+.g.hd{height:22px;font-size:calc(11px*var(--fs));color:var(--lgray);white-space:nowrap}.g.hd span{text-align:right}.g.hd span:nth-child(3){text-align:left}
+.hist .hl{font-size:calc(13px*var(--fs));line-height:26px;padding:0 12px;background:repeating-linear-gradient(#0000 0 25px,var(--line) 25px 26px)}
+.hist .hl span{white-space:nowrap}.hist .hl small{font-size:calc(12px*var(--fs));color:var(--gray);margin-right:4px}
+.hist .hl i{font-style:normal;color:var(--ink)}.hist .hl .w{color:var(--red)}.hist .hl .d{color:var(--lgray)}
+/* 試合中の「大会表」: 右はしのふせんと、かぶせる紙 */
+#tb{position:fixed;right:max(0px,calc(50vw - 240px));top:118px;width:28px;min-height:0;padding:9px 0 9px 2px;background:#fff3a6;border:0;border-radius:5px 0 0 5px;box-shadow:-1px 2px 3px #0002;font-size:13px;line-height:1.2;writing-mode:vertical-rl;letter-spacing:2px;z-index:15}
+/* 対戦画面のほかは、見出しの横(壁の枚数や状態のふせんに重ならないように) */
+body:not([data-s=game]) #tb{top:52px}
+body:has(#tb:not([hidden])) :is(#team,#stat,#bst){padding-right:18px}
+/* マルチは、右上の「〇周目」の上に */
+body:has(#game.multi)[data-s=game] #tb{top:40px}
+#tb:active{transform:none}html[lang=en] #tb{letter-spacing:0;font-size:12px}
+html[lang=en] body:has(#game.multi)[data-s=game] #tb{font-size:11px;padding:6px 0 6px 2px}
+#tp{position:fixed;inset:0;background:#26324d33;z-index:30}
+.tpp{position:absolute;left:max(6px,calc(50vw - 234px));right:max(6px,calc(50vw - 234px));top:30px;bottom:22px;transform:rotate(-.8deg);box-shadow:0 3px 10px #0004;background:var(--ruled),#fdfcf6;padding:18px 0 14px;display:flex;flex-direction:column;align-items:center}
+.tpp:before,.tpp:after{content:"";position:absolute;top:-8px;width:62px;height:17px;background:var(--tape);z-index:2}
+.tpp:before{left:14%;transform:rotate(-4deg)}.tpp:after{right:14%;transform:rotate(3deg)}
+.tpp h2{font-size:calc(19px*var(--fs));line-height:1.3;margin:0}#tps{font-size:calc(12px*var(--fs));color:var(--gray);margin:2px 16px 0}
+#tpc{flex:1;min-height:0;width:100%;overflow:hidden auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 10px 12px}
+#tpx{flex:none;width:140px;margin-top:8px;transform:rotate(.6deg)}
+/* 試合のあとの、管理者の「次へ」 */
+.bs{font-size:calc(12px*var(--fs));color:var(--gray)}#fst,#tmsg{font-size:calc(13px*var(--fs));margin:0}#fst:empty{display:none}
+#tpick{display:flex;flex-direction:column;gap:6px}
+#tw1,#tw2{display:flex;justify-content:center;align-items:center}
+#tfl{display:flex;flex-direction:column;gap:3px}#tfl:empty{display:none}
+#tfl .fr{display:flex;align-items:center;gap:8px;min-height:28px;font-size:calc(14px*var(--fs));white-space:nowrap}
+#tfl .fr>b{flex:none;width:26px;font:700 19px/24px Caveat,cursive;background:var(--fc);box-shadow:0 1px 2px #0002}
+#tfl .fr>span{display:flex;align-items:center;gap:4px;min-width:0}#tfl .pick{min-width:0;gap:4px}#tfl .pick button{min-width:0;min-height:36px;padding:4px 6px;font-size:calc(13.5px*var(--fs))}
+
+/* ---- フロアの切りかえ(インデックスのふせん) ---- */
+.fA{--fc:#fff3a6}.fB{--fc:#bfe3f7}.fC{--fc:#ffd0dc}.fD{--fc:#cdeec1}
+#ftab{position:fixed;left:max(14px,calc(50vw - 226px));bottom:0;z-index:6;display:flex;align-items:flex-end;gap:5px;height:66px;pointer-events:none}
+#ftab button{pointer-events:auto;position:relative;width:58px;height:50px;min-height:0;padding:5px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;border:0;border-radius:6px 6px 0 0;box-shadow:0 -1px 3px #0002;background:var(--fc);line-height:1;overflow:visible}
+#ftab button:active{transform:none}#ftab button:before{display:none}
+#ftab b{display:block;font:700 22px/1 Caveat,cursive}#ftab b span{font-size:15px;margin-left:2px;vertical-align:2px}
+#ftab small{display:block;font-size:10px;color:#5d6679;margin-top:2px;white-space:nowrap}
+#ftab .on{height:64px;padding-top:7px;box-shadow:0 -2px 5px #0003}
+#ftab .on:after{content:"";position:absolute;left:12px;right:12px;bottom:10px;border-bottom:2px solid var(--ink);border-radius:2px;transform:rotate(-2deg)}
+#ftab button:disabled{background:#e3e6ec;color:#a4abb9}#ftab button:disabled small{color:#a4abb9}#ftab button:disabled span{opacity:.5}
+.edge{display:none}
+body:has(#ftab:not([hidden])){padding-bottom:84px}
+/* 対戦中は盤面の下に、まん中にそろえて。ふせんの下にページのはしの線 */
+[data-s=game] #ftab{position:relative;left:auto;order:1;justify-content:center;margin:14px 0 0}
+[data-s=game] .edge{display:block;position:absolute;left:0;right:0;bottom:-3px;width:100%;height:6px}
+body[data-s=game]:has(#ftab:not([hidden])){padding-bottom:24px}
 /* 動きをへらす設定の人 */
 @media(prefers-reduced-motion:reduce){.dr{animation-duration:1ms!important;animation-delay:0s!important}}
